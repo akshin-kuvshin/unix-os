@@ -15,7 +15,6 @@
 #include <openssl/evp.h>
 
 #include <unistd.h>
-#include <libgen.h>
 
 void calculate_sha256(const char* const filepath, unsigned char* const hash)  {
     FILE* const file = fopen(filepath, "rb");
@@ -76,33 +75,16 @@ bool files_equal(const char* const filepath1, const char* const filepath2) {
     return equal;
 }
 
-void replace_with_hardlink(const char* const replacing_filepath, const char* const remaining_filepath) {
-    char* const replacing_filepath_copy = strdup(replacing_filepath);
-    fatal_check(replacing_filepath_copy != NULL, "strdup malloc");
+void replace_with_hardlink(const char* const replacing_filepath, const char* const remaining_filepath,
+                           const char* const tmp_dirpath, size_t tmp_dirpath_len) {
 
-    const char* const parent_dirpath = dirname(replacing_filepath_copy); // директория, в которой лежит replacing_filepath
-    size_t parent_dirpath_len = strlen(parent_dirpath);
-
-    size_t template_len = parent_dirpath_len + 1 + strlen(TEMP_DIRNAME_TEMPLATE);
-    char* const template = malloc(template_len + 1);
-    fatal_check(template != NULL, "template malloc");
-    snprintf(template, template_len + 1, "%s/%s", parent_dirpath, TEMP_DIRNAME_TEMPLATE);
-
-    const char* const temp_dirpath = mkdtemp(template);
-    fatal_check(temp_dirpath != NULL, "mkdtemp");
-    size_t temp_dirpath_len = strlen(temp_dirpath);
-
-    size_t temp_filepath_len = temp_dirpath_len + 1 + strlen(TEMP_FILENAME);
+    size_t temp_filepath_len = tmp_dirpath_len + 1 + strlen(TEMP_FILENAME);
     char* const temp_filepath = malloc(temp_filepath_len + 1);
     fatal_check(temp_filepath != NULL, "temp_filepath malloc");
-    snprintf(temp_filepath, temp_filepath_len + 1, "%s/%s", temp_dirpath, TEMP_FILENAME);
+    snprintf(temp_filepath, temp_filepath_len + 1, "%s/%s", tmp_dirpath, TEMP_FILENAME);
 
     fatal_check(link(remaining_filepath, temp_filepath) == 0, "link");
     fatal_check(rename(temp_filepath, replacing_filepath) == 0, "rename");
 
-    fatal_check(rmdir(temp_dirpath) == 0, "rmdir");
-
     free(temp_filepath);
-    free(template);
-    free(replacing_filepath_copy);
 }
