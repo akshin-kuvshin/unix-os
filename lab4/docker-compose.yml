@@ -1,0 +1,44 @@
+# author: Danila "akshin_" Axyonov
+
+services:
+  rabbitmq:
+    image: rabbitmq:management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: prime
+      RABBITMQ_DEFAULT_PASS: prime
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./worker
+      pull: true
+      no_cache: true
+    image: 738345-worker-image
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  controller:
+    build:
+      context: ./controller
+      pull: true
+      no_cache: true
+    image: 738345-controller-image
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
