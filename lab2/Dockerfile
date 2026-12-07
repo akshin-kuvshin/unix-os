@@ -1,7 +1,9 @@
 FROM gcc:latest
 
-COPY worker.c /worker.c
+WORKDIR /app
 
-RUN gcc /worker.c -o worker
+COPY worker.c .
 
-CMD ["/worker"]
+RUN gcc ./worker.c -o worker.out
+
+CMD ["./worker.out"]
